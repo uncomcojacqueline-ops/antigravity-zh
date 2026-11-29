@@ -20,12 +20,27 @@ export class CDPConnection extends EventEmitter {
     this.#ws.addEventListener('message', (ev) => this.#onMessage(ev.data));
     this.#ws.addEventListener('close', () => {
       this.#closed = true;
-      this.emit('close');
+      this.#failPending(new Error('connection closed'));
+      // Nobody is required to listen for this, so it must never throw.
+      if (this.listenerCount('close') > 0) this.emit('close');
     });
     this.#ws.addEventListener('error', () => {
       this.#closed = true;
-      this.emit('error', new Error('websocket error'));
+      this.#failPending(new Error('websocket error'));
+      // 'error' is special on EventEmitter: an unhandled one is rethrown as an
+      // uncaught exception and takes the whole process down. The service reacts
+      // to the 'close' that always follows, so only emit when someone listens.
+      if (this.listenerCount('error') > 0) this.emit('error', new Error('websocket error'));
     });
+  }
+
+  /** Reject everything still in flight so callers do not hang until timeout. */
+  #failPending(error) {
+    for (const { reject, timer } of this.#pending.values()) {
+      clearTimeout(timer);
+      reject(error);
+    }
+    this.#pending.clear();
   }
 
   get closed() {

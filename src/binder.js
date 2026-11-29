@@ -62,8 +62,8 @@ export class PageBinding {
       log?.('warn', `registration failed on ${this.label}: ${err.message}`);
     }
 
-    const current = await this.#probe();
-    if (current !== this.#version) {
+    const state = await this.#probe();
+    if (!this.#isCurrent(state)) {
       await this.#reapply();
       const stats = await this.#stats();
       log?.('info', `injected ${this.label} -> ${JSON.stringify(stats)}`);
@@ -73,14 +73,29 @@ export class PageBinding {
     return conn;
   }
 
+  /** True when the page holds this version and its observer is actually running. */
+  #isCurrent(state) {
+    return state.version === this.#version && state.running;
+  }
+
   async #probe() {
     try {
-      return await this.#conn.evaluate(
-        'typeof window.__AGY_ZH__ !== "undefined" ? String(window.__AGY_ZH__.version) : "none"',
+      // `running` matters: an overlay injected before the document had a body
+      // used to stay inert forever, and the version alone looked healthy.
+      const raw = await this.#conn.evaluate(
+        '(() => {' +
+          'const o = window.__AGY_ZH__;' +
+          'if (!o) return "none";' +
+          'const running = typeof o.running === "function" ? !!o.running()' +
+          ' : (o.stats ? !!o.stats().running : true);' +
+          'return String(o.version) + "|" + (running ? "on" : "off");' +
+        '})()',
         5000,
       );
+      const [version, flag] = String(raw).split('|');
+      return { version, running: flag === 'on' };
     } catch {
-      return 'none';
+      return { version: 'none', running: false };
     }
   }
 
@@ -108,12 +123,18 @@ export class PageBinding {
     return conn.evaluate(`${this.#source}\n;window.__AGY_ZH__ ? window.__AGY_ZH__.stats() : null`, 8000);
   }
 
-  /** Called on the health timer. Returns true when the page needed a repair. */
+  /**
+   * Called on the health timer. Returns true when the page needed a repair.
+   *
+   * A page that is mid-reload rejects every evaluation for a moment, which is
+   * normal and must not be mistaken for a dead connection. Only drop the
+   * binding after several consecutive failures.
+   */
   async check(log) {
     if (!this.isConnected) return false;
     try {
-      const version = await this.#probe();
-      if (version === this.#version) {
+      const state = await this.#probe();
+      if (this.#isCurrent(state)) {
         this.#failures = 0;
         return false;
       }
@@ -123,7 +144,7 @@ export class PageBinding {
       return true;
     } catch (err) {
       this.#failures += 1;
-      if (this.#failures >= 3) {
+      if (this.#failures >= 5 || this.#conn?.closed) {
         log?.('warn', `dropping ${this.label}: ${err.message}`);
         this.close();
       }

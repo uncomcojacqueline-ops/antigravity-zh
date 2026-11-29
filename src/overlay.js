@@ -54,6 +54,7 @@ const OVERLAY_SOURCE = String.raw`
   var enabled = false;
   var observer = null;
   var sweepTimer = null;
+  var startTimer = null;
   var insertCount = 0;
 
   var SPAN_STYLE = [
@@ -160,12 +161,26 @@ const OVERLAY_SOURCE = String.raw`
       version: VERSION,
       dictSize: Object.keys(DICT).length,
       spans: document.querySelectorAll('[data-agy-zh]').length,
-      inserted: insertCount
+      inserted: insertCount,
+      running: enabled
     };
   }
 
   function start() {
-    if (!document.body || enabled) return stats();
+    if (enabled) return stats();
+    if (!document.body) {
+      // Injected before the document has a body (a reload, or an attach that
+      // raced the parser). Without a retry the overlay would sit there inert
+      // while every later check sees the right version and does nothing, which
+      // is how a page ends up English-only after a restart.
+      if (!startTimer) {
+        startTimer = setTimeout(function () {
+          startTimer = null;
+          start();
+        }, 100);
+      }
+      return stats();
+    }
     enabled = true;
     sweep(document.body);
 
@@ -184,6 +199,7 @@ const OVERLAY_SOURCE = String.raw`
 
   function stop() {
     enabled = false;
+    if (startTimer) { clearTimeout(startTimer); startTimer = null; }
     if (observer) { observer.disconnect(); observer = null; }
     if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; }
     document.querySelectorAll('[data-agy-zh]').forEach(function (el) { el.remove(); });
@@ -195,6 +211,7 @@ const OVERLAY_SOURCE = String.raw`
     start: start,
     stop: stop,
     stats: stats,
+    running: function () { return enabled; },
     lookup: lookup,
     dict: DICT
   };

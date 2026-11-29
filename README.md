@@ -77,8 +77,8 @@ node bin/agy-zh.js
 You should see something like:
 
 ```
-14:08:11 [info] watching 127.0.0.1:9222 (overlay v1)
-14:08:12 [info] injected Antigravity -> {"version":"1","dictSize":670,"spans":309,"inserted":309}
+14:08:11 [info] watching 127.0.0.1:9222 (overlay v2)
+14:08:12 [info] injected Antigravity -> {"version":"2","dictSize":670,"spans":309,"inserted":309}
 ```
 
 Every Antigravity window is now bilingual.

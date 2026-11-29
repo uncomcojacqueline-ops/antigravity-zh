@@ -12,7 +12,9 @@ import { TranslationService } from '../src/service.js';
 
 const DEFAULTS = {
   port: 9222,
-  version: '1',
+  // Bumped whenever the injected overlay source changes, so pages still holding
+  // an older copy are repaired instead of being mistaken for healthy.
+  version: '2',
 };
 
 function parseArgs(argv) {
@@ -98,6 +100,24 @@ async function main() {
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  // The service already swallows expected failures, but a stray rejection must
+  // not take the process down: the user would see the overlay silently vanish.
+  process.on('unhandledRejection', (reason) => {
+    log('warn', `unhandled rejection: ${reason?.message || reason}`);
+  });
+  process.on('uncaughtException', (err) => {
+    log('warn', `uncaught exception: ${err?.message || err}`);
+  });
+  // Leave a trace whenever the process ends: a bare exit with no log line is
+  // otherwise indistinguishable from being killed, and hides the real cause.
+  process.on('exit', (code) => {
+    try {
+      log('info', `exit ${code}`);
+    } catch {
+      /* the streams may already be gone */
+    }
+  });
 
   service.start();
 

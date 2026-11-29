@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2]
+
+### Fixed
+
+- The service no longer dies when a page's DevTools socket closes. `CDPConnection`
+  extends `EventEmitter`, and an `error` event with no listener is rethrown by
+  Node as an uncaught exception, so closing or restarting Antigravity killed the
+  process and left the UI English-only until the service was started by hand.
+  The event is now emitted only when something listens, in-flight requests are
+  rejected on close instead of hanging, and the entry point logs stray
+  exceptions instead of exiting.
+- Pages that were attached before their document had a body stayed inert: the
+  overlay returned without arming its observer, yet reported the right version,
+  so the health check never repaired them. `start()` now retries until the body
+  exists, and the health check also verifies the observer is running.
+- Timer callbacks no longer raise unhandled rejections; the poll and health
+  passes log the failure and keep running.
+
 ## [1.0.1]
 
 ### Fixed

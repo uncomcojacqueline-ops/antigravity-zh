@@ -1,5 +1,10 @@
 /**
  * The service loop: watch the debug port, keep every Antigravity page translated.
+ *
+ * Antigravity restarts, reloads pages, and drops DevTools connections whenever
+ * it feels like it. The loop is written to treat all three as normal events: it
+ * never exits on a connection error, and it re-attaches as soon as a target
+ * comes back.
  */
 
 import { listTargets } from './cdp.js';
@@ -30,8 +35,11 @@ export class TranslationService {
   #stopping = false;
   #version;
   #source;
+  // Set once the port has been seen, so the "nothing listening" warning is
+  // logged when Antigravity disappears instead of on every poll.
+  #sawPort = false;
 
-  constructor({ port = 9222, version = '1', logger } = {}) {
+  constructor({ port = 9222, version = '2', logger } = {}) {
     this.#port = port;
     this.#version = version;
     this.#log = logger || (() => {});
@@ -50,12 +58,22 @@ export class TranslationService {
     if (this.#polling || this.#stopping) return;
     this.#polling = true;
     try {
-      const targets = await listTargets(this.#port).catch((err) => {
-        if (!/ECONNREFUSED|aborted|timeout/i.test(err.message)) {
-          this.#log('warn', `target list failed: ${err.message}`);
+      let targets;
+      try {
+        targets = await listTargets(this.#port);
+        if (!this.#sawPort) {
+          this.#sawPort = true;
+          this.#log('info', `connected to 127.0.0.1:${this.#port}`);
         }
-        return [];
-      });
+      } catch (err) {
+        if (this.#sawPort) {
+          this.#log('info', `lost 127.0.0.1:${this.#port}, waiting for Antigravity to come back`);
+          this.#sawPort = false;
+          for (const binding of this.#bindings.values()) binding.close();
+          this.#bindings.clear();
+        }
+        return;
+      }
 
       const alive = new Set(targets.map((t) => t.id));
       for (const [id, binding] of this.#bindings) {
@@ -83,19 +101,34 @@ export class TranslationService {
   }
 
   async #health() {
+    // Iterate a copy: check() can drop a binding.
     for (const [id, binding] of [...this.#bindings]) {
-      const repaired = await binding.check(this.#log).catch(() => false);
+      try {
+        await binding.check(this.#log);
+      } catch (err) {
+        this.#log('warn', `health check failed ${binding.label}: ${err.message}`);
+      }
       if (!binding.isConnected) this.#bindings.delete(id);
-      void repaired;
     }
   }
 
   start() {
     this.#stopping = false;
     this.#log('info', `watching 127.0.0.1:${this.#port} (overlay v${this.#version})`);
-    void this.#poll();
-    this.#pollTimer = setInterval(() => void this.#poll(), POLL_INTERVAL_MS);
-    this.#healthTimer = setInterval(() => void this.#health(), HEALTH_INTERVAL_MS);
+
+    // Never let a timer callback reject unhandled: a rejected promise from a
+    // timer used to be enough to kill the process (Node exits on an unhandled
+    // rejection), and a peer that vanishes mid-request is the normal case here.
+    const guard = (promise, what) =>
+      promise.catch((err) => this.#log('warn', `${what} failed: ${err.message}`));
+
+    guard(this.#poll(), 'poll');
+
+    // These timers deliberately keep the event loop alive: without them the
+    // process would have nothing left to do and exit immediately, which looks
+    // exactly like a crash from the outside.
+    this.#pollTimer = setInterval(() => guard(this.#poll(), 'poll'), POLL_INTERVAL_MS);
+    this.#healthTimer = setInterval(() => guard(this.#health(), 'health'), HEALTH_INTERVAL_MS);
     return this;
   }
 
