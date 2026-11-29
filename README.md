@@ -81,7 +81,26 @@ You should see something like:
 14:08:12 [info] injected Antigravity -> {"version":"1","dictSize":670,"spans":309,"inserted":309}
 ```
 
-Every Antigravity window is now bilingual. Leave it running; closing the terminal stops the overlay and the UI returns to plain English.
+Every Antigravity window is now bilingual.
+
+### 3. Stop it
+
+Press `Ctrl+C` in the terminal, or from another shell:
+
+```bash
+node bin/agy-clean.js
+```
+
+Either way the UI returns to plain English. Note that the two do different
+things and you usually want both:
+
+| Command | Effect |
+|---|---|
+| `Ctrl+C` / SIGTERM | Stops watching, and clears the pages it is attached to |
+| `agy-clean` | Clears the pages only — useful after the service was killed |
+
+Killing the process outright (`taskkill /F`) leaves the labels in place, because
+they live in the page rather than in the service. `agy-clean` is the way back.
 
 ### Options
 
@@ -91,6 +110,8 @@ Every Antigravity window is now bilingual. Leave it running; closing the termina
 | `--version <v>` | Overlay version tag; bump it to force a re-injection |
 | `-q, --quiet` | Only warnings and errors |
 | `-h, --help` | Usage |
+
+`agy-clean` takes `-p, --port <n>` as well.
 
 ---
 

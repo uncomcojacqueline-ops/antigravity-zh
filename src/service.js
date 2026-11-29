@@ -105,7 +105,13 @@ export class TranslationService {
     if (this.#healthTimer) clearInterval(this.#healthTimer);
     this.#pollTimer = null;
     this.#healthTimer = null;
-    for (const binding of this.#bindings.values()) binding.close();
+
+    // Undo the overlay in every page first, so quitting the service really does
+    // return the UI to plain English — leaving the spans behind would make
+    // "stop" look broken.
+    await Promise.allSettled(
+      [...this.#bindings.values()].map((binding) => binding.restore()),
+    );
     this.#bindings.clear();
   }
 }

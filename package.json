@@ -1,11 +1,12 @@
 {
   "name": "antigravity-zh",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Add a semi-transparent Chinese overlay to the Antigravity desktop app UI — English stays, Chinese appears beneath it. No app files modified.",
   "type": "module",
   "main": "src/service.js",
   "bin": {
-    "agy-zh": "bin/agy-zh.js"
+    "agy-zh": "bin/agy-zh.js",
+    "agy-clean": "bin/agy-clean.js"
   },
   "engines": {
     "node": ">=22"

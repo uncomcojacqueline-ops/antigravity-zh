@@ -131,16 +131,40 @@ export class PageBinding {
     }
   }
 
+  /**
+   * Detach from the page.
+   *
+   * Removing the registration only stops *future* documents from being
+   * translated; the document that is already open keeps its spans. Callers that
+   * want the page back to plain English use `restore()` instead, which also
+   * tells the overlay to remove what it inserted.
+   */
   close() {
-    if (this.#scriptId && this.isConnected) {
-      this.#conn
-        .send('Page.removeScriptToEvaluateOnNewDocument', {
-          identifier: this.#scriptId,
-        })
-        .catch(() => {});
-    }
+    this.#unregister();
     this.#conn?.close();
     this.#conn = null;
+  }
+
+  /** Undo the overlay in the live page, then detach. */
+  async restore() {
+    if (this.isConnected) {
+      await this.#conn
+        .evaluate(
+          'window.__AGY_ZH__ && window.__AGY_ZH__.stop ? (window.__AGY_ZH__.stop(), 1) : 1',
+          5000,
+        )
+        .catch(() => {});
+    }
+    this.close();
+  }
+
+  #unregister() {
+    if (!this.#scriptId || !this.isConnected) return;
+    const identifier = this.#scriptId;
+    this.#scriptId = null;
+    this.#conn
+      .send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      .catch(() => {});
   }
 }
 

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1]
+
+### Fixed
+
+- Stopping the service now removes the overlay from pages that are already open.
+  Previously only the registration for future navigations was removed, so a
+  window that had been translated kept its Chinese labels until it was
+  reloaded — which made "stop" look like it had done nothing.
+- `Page.removeScriptToEvaluateOnNewDocument` was called with a cleared
+  identifier, so the registration it was meant to remove stayed behind.
+
+### Added
+
+- `agy-clean` (`bin/agy-clean.js`): strip the overlay from every open page
+  without stopping the service. Useful after a hard kill.
+
 ## [1.0.0]
 
 First release.
