@@ -1,0 +1,13 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Service scratch files
+*.pid
+*.log
+.agy-zh.*
+
+# Shortcut backups created by scripts/windows/set-shortcut.ps1
+*.lnk.bak-agy-zh
+*.bak-agy-zh

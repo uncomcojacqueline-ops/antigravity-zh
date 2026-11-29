@@ -1,0 +1,39 @@
+{
+  "name": "antigravity-zh",
+  "version": "1.0.0",
+  "description": "Add a semi-transparent Chinese overlay to the Antigravity desktop app UI — English stays, Chinese appears beneath it. No app files modified.",
+  "type": "module",
+  "main": "src/service.js",
+  "bin": {
+    "agy-zh": "bin/agy-zh.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/agy-zh.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "antigravity",
+    "electron",
+    "cdp",
+    "chrome-devtools-protocol",
+    "i18n",
+    "translation",
+    "chinese",
+    "overlay"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "files": [
+    "bin",
+    "src",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ]
+}
