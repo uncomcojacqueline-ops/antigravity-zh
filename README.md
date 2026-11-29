@@ -2,14 +2,11 @@
 
 Turn the English-only Antigravity desktop UI into a bilingual one: **the English stays exactly where it is, and a smaller, semi-transparent Chinese translation appears right after it.**
 
-```
-New Conversation 新建对话
-Automations 自动化
-Customizations 自定义
-Projects 项目
-Conversations 对话
-Settings 设置
-```
+| Home | Settings |
+|---|---|
+| ![Home screen with Chinese overlay](docs/images/home.png) | ![Settings page with Chinese overlay](docs/images/settings.png) |
+
+*Every English label keeps its place; the Chinese translation sits beside it in a lighter, smaller face, so you can read either one.*
 
 Nothing is modified on disk inside the app. The overlay lives in the page at runtime and disappears the moment you stop the service.
 
